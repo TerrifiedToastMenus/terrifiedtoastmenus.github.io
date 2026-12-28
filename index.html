@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toasts Menus</title>
+<meta name="claude:search" content="Toasts Menus storefront: customers register, log in, browse game mod menus, pay by Cash App, and receive a license key and download in their account with a direct message from the owner. Black, red and white theme.">
+<style>
+  :root{--bg:#000;--panel:#161616;--panel2:#1f1f1f;--red:#e11d2a;--red2:#ff3b47;
+        --txt:#fff;--mut:#9a9a9a;--line:#2a2a2a;--ok:#28c76f;--warn:#ffa020;--shadow:#0c0c0c}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+  a{color:var(--red2)}
+  header{display:flex;align-items:center;gap:12px;padding:14px 22px;border-bottom:2px solid var(--red);position:sticky;top:0;background:#000;z-index:10}
+  header .logo{font-size:20px;font-weight:800;letter-spacing:.5px}
+  header .logo span{color:var(--red)}
+  header .right{margin-left:auto;display:flex;gap:8px;align-items:center}
+  button{font:inherit;cursor:pointer;border:0;border-radius:8px;padding:10px 16px;font-weight:700}
+  .btn{background:var(--red);color:#fff}.btn:hover{background:var(--red2)}
+  .ghost{background:transparent;border:1px solid var(--line);color:var(--txt)}.ghost:hover{border-color:var(--red)}
+  main{max-width:1000px;margin:0 auto;padding:26px 20px 60px}
+  .hero{text-align:center;padding:30px 0 10px}
+  .hero h1{font-size:30px;margin:0 0 8px}.hero p{color:var(--mut);margin:0}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px;margin-top:22px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:0 8px 24px var(--shadow)}
+  .card h3{margin:0 0 4px;font-size:18px}
+  .card .tag{color:var(--mut);font-size:13px;margin-bottom:10px}
+  .card .price{color:var(--red2);font-size:22px;font-weight:800;margin:10px 0}
+  .card p.desc{color:#ccc;font-size:14px;min-height:40px;white-space:pre-wrap}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+  .modal.show{display:flex}
+  .sheet{background:var(--panel);border:1px solid var(--red);border-radius:14px;padding:24px;max-width:430px;width:100%;box-shadow:0 10px 40px #000}
+  .sheet h2{margin:0 0 14px;font-size:19px}
+  label{display:block;font-size:12px;color:var(--mut);margin:12px 0 5px;text-transform:uppercase;letter-spacing:.5px}
+  input,textarea{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:#fff;padding:11px 12px;font:14px "Segoe UI",sans-serif}
+  input:focus,textarea:focus{outline:none;border-color:var(--red)}
+  .tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-bottom:18px}
+  .tabs button{background:none;color:var(--mut);border-bottom:3px solid transparent;border-radius:0;padding:10px 14px}
+  .tabs button.on{color:#fff;border-bottom-color:var(--red)}
+  .keyrow,.ordrow{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px;box-shadow:0 6px 18px var(--shadow)}
+  .keyrow code{font-family:Consolas,monospace;font-size:17px;letter-spacing:1px;color:#fff}
+  .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;text-transform:uppercase}
+  .b-pending{background:#2b2b2b;color:#cfcfcf}.b-paid{background:rgba(255,160,32,.15);color:var(--warn)}
+  .b-fulfilled{background:rgba(40,199,111,.15);color:var(--ok)}.b-rejected{background:rgba(225,29,42,.18);color:var(--red2)}
+  .b-unclaimed{background:#2b2b2b;color:#cfcfcf}.b-claimed{background:rgba(40,199,111,.15);color:var(--ok)}
+  .b-expired{background:rgba(255,160,32,.15);color:var(--warn)}.b-revoked{background:rgba(225,29,42,.18);color:var(--red2)}
+  .muted{color:var(--mut);font-size:13px}
+  .thread{max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--panel)}
+  .msg{margin:8px 0;display:flex}.msg .bub{max-width:75%;padding:9px 12px;border-radius:12px;font-size:14px}
+  .msg.owner .bub{background:var(--panel2);border:1px solid var(--line)}
+  .msg.customer{justify-content:flex-end}.msg.customer .bub{background:var(--red);color:#fff}
+  .err{color:var(--red2);font-size:13px;margin-top:8px;min-height:16px}
+  .hide{display:none}
+  .pay{background:var(--panel2);border:1px dashed var(--red);border-radius:10px;padding:14px;white-space:pre-wrap;font-size:14px;margin:6px 0 10px}
+  .foot{color:var(--mut);font-size:12px;text-align:center;margin-top:40px}
+  .fab{position:fixed;right:20px;bottom:20px;z-index:40;border-radius:30px;padding:12px 18px;background:var(--red);color:#fff;font-weight:700;box-shadow:0 8px 24px var(--shadow)}
+  .fab:hover{background:var(--red2)}
+  #m-help .sheet{max-width:440px}
+  .botwrap{max-height:52vh;overflow:auto;padding:4px;margin-top:10px}
+  .botmsg{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;white-space:pre-wrap;font-size:14px}
+  .botmsg.you{border-color:var(--red);background:rgba(225,29,42,.12)}
+  .botopts{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+  .botopts button{background:transparent;border:1px solid var(--red);color:#fff;text-align:left}
+  .botopts button:hover{background:var(--red)}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">🍞 TOASTS <span>MENUS</span></div>
+  <div class="right" id="hdr-right"></div>
+</header>
+
+<main>
+  <!-- STORE -->
+  <section id="view-store">
+    <div class="hero"><h1 id="store-name">Toasts Menus</h1><p>Pick a menu, grab a key, play.</p></div>
+    <div class="grid" id="product-grid"><p class="muted">Loading menus…</p></div>
+  </section>
+
+  <!-- DASHBOARD -->
+  <section id="view-dash" class="hide">
+    <div class="tabs">
+      <button data-d="keys" class="on">My Keys</button>
+      <button data-d="orders">Orders</button>
+      <button data-d="messages">Messages</button>
+    </div>
+    <div id="d-keys"></div>
+    <div id="d-orders" class="hide"></div>
+    <div id="d-messages" class="hide">
+      <div class="thread" id="thread"></div>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <input id="msg-in" placeholder="Message the owner…">
+        <button class="btn" id="msg-send">Send</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="foot">Toasts Menus · your key locks to one PC · need help? message us in your account.</div>
+</main>
+
+<!-- AUTH MODAL -->
+<div class="modal" id="m-auth"><div class="sheet">
+  <h2 id="auth-title">Log in</h2>
+  <div id="reg-fields" class="hide">
+    <label>Username</label><input id="a-user" placeholder="shown to the owner">
+  </div>
+  <label>Email</label><input id="a-email" type="email" autocomplete="email">
+  <label>Password</label><input id="a-pass" type="password" autocomplete="current-password">
+  <div class="err" id="auth-err"></div>
+  <div style="display:flex;gap:8px;margin-top:14px">
+    <button class="btn" id="auth-go" style="flex:1">Log in</button>
+    <button class="ghost" id="auth-cancel">Cancel</button>
+  </div>
+  <p class="muted" style="margin-top:12px">No account? <a href="#" id="auth-switch">Create one</a></p>
+</div></div>
+
+<!-- BUY MODAL -->
+<div class="modal" id="m-buy"><div class="sheet">
+  <h2 id="buy-title">Buy</h2>
+  <p class="muted" id="buy-sub"></p>
+  <label>How to pay</label>
+  <div class="pay" id="buy-pay">…</div>
+  <label>Your note (Cash App username / payment proof)</label>
+  <textarea id="buy-note" rows="3" placeholder="e.g. paid from $myCashtag"></textarea>
+  <div class="err" id="buy-err"></div>
+  <div style="display:flex;gap:8px;margin-top:14px">
+    <button class="btn" id="buy-go" style="flex:1">Send request</button>
+    <button class="ghost" id="buy-cancel">Cancel</button>
+  </div>
+</div></div>
+
+<!-- HELP BOT -->
+<button class="fab" id="help-fab">💬 Help</button>
+<div class="modal" id="m-help"><div class="sheet">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <h2 style="margin:0">🍞 Help Bot</h2>
+    <button class="ghost" id="help-close">Close</button>
+  </div>
+  <div class="botwrap" id="bot"></div>
+</div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SB_URL="https://fvruemseftsrokysgzqt.supabase.co";
+const SB_KEY="sb_publishable_IAnqrNO80RPyExVUl4CqyA_wqZE8feX";
+const sb = window.supabase.createClient(SB_URL, SB_KEY);
+const $=id=>document.getElementById(id);
+let me=null, myProfile=null, products=[], payInfo="", msgTimer=null, buyProduct=null, regMode=false;
+
+/* ---------- auth ---------- */
+function openAuth(register){ regMode=!!register; $("reg-fields").classList.toggle("hide",!regMode);
+  $("auth-title").textContent=regMode?"Create account":"Log in"; $("auth-go").textContent=regMode?"Create account":"Log in";
+  $("auth-err").textContent=""; $("m-auth").classList.add("show"); }
+$("auth-cancel").onclick=()=>$("m-auth").classList.remove("show");
+$("auth-switch").onclick=e=>{e.preventDefault();openAuth(!regMode);};
+$("auth-go").onclick=async()=>{
+  const email=$("a-email").value.trim(), pass=$("a-pass").value, user=$("a-user").value.trim();
+  $("auth-err").textContent="";
+  if(!email||!pass){$("auth-err").textContent="Email and password required";return;}
+  if(regMode){
+    const {data,error}=await sb.auth.signUp({email,password:pass});
+    if(error){$("auth-err").textContent=error.message;return;}
+    if(data.user){ await sb.from("profiles").upsert({id:data.user.id,username:user||email.split("@")[0]}); }
+    if(!data.session){ $("auth-err").style.color="#28c76f"; $("auth-err").textContent="Account made — check your email to confirm, then log in."; return; }
+  } else {
+    const {error}=await sb.auth.signInWithPassword({email,password:pass});
+    if(error){$("auth-err").textContent=error.message;return;}
+  }
+  $("m-auth").classList.remove("show");
+};
+
+async function refreshSession(){
+  const {data}=await sb.auth.getSession(); me=data.session?data.session.user:null;
+  if(me){ const {data:p}=await sb.from("profiles").select("*").eq("id",me.id).maybeSingle();
+    myProfile=p; if(!p){ await sb.from("profiles").upsert({id:me.id,username:me.email.split("@")[0]}); } }
+  renderHeader();
+}
+sb.auth.onAuthStateChange((_e,_s)=>{ refreshSession(); });
+
+function renderHeader(){
+  const r=$("hdr-right"); r.innerHTML="";
+  if(me){
+    const store=mk("button","ghost","Store"); store.onclick=()=>showView("store");
+    const dash=mk("button","btn","My Account"); dash.onclick=()=>{showView("dash");loadDash();};
+    const out=mk("button","ghost","Log out"); out.onclick=async()=>{await sb.auth.signOut();showView("store");};
+    r.append(store,dash,out);
+  } else {
+    const login=mk("button","ghost","Log in"); login.onclick=()=>openAuth(false);
+    const reg=mk("button","btn","Sign up"); reg.onclick=()=>openAuth(true);
+    r.append(login,reg);
+  }
+}
+function mk(t,c,txt){const e=document.createElement(t);if(c)e.className=c;if(txt)e.textContent=txt;return e;}
+function showView(v){ $("view-store").classList.toggle("hide",v!=="store"); $("view-dash").classList.toggle("hide",v!=="dash");
+  if(v!=="dash"&&msgTimer){clearInterval(msgTimer);msgTimer=null;} }
+
+/* ---------- store ---------- */
+async function loadStore(){
+  const {data:ss}=await sb.from("store_settings").select("*");
+  const map={}; (ss||[]).forEach(r=>map[r.key]=r.value);
+  payInfo=map.payment_info||""; if(map.store_name){$("store-name").textContent=map.store_name;}
+  const {data,error}=await sb.from("products").select("*").eq("active",true).order("sort");
+  if(error){$("product-grid").innerHTML='<p class="err">'+error.message+'</p>';return;}
+  products=data||[];
+  $("product-grid").innerHTML = products.map(p=>`
+    <div class="card">
+      <h3>${esc(p.name)}</h3>
+      <div class="tag">${esc(p.tagline||"")}</div>
+      <p class="desc">${esc(p.description||"")}</p>
+      <div class="price">${p.free?"Free":esc(p.price||"")}</div>
+      ${p.free
+        ? `<button class="btn" data-free="${p.id}" style="width:100%">Get it free</button>`
+        : `<button class="btn" data-buy="${p.id}" style="width:100%">Get a key</button>`}
+    </div>`).join("") || '<p class="muted">No menus listed yet.</p>';
+  $("product-grid").querySelectorAll("button[data-buy]").forEach(b=>b.onclick=()=>openBuy(b.dataset.buy));
+  $("product-grid").querySelectorAll("button[data-free]").forEach(b=>b.onclick=()=>claimFree(b.dataset.free));
+}
+async function claimFree(pid){
+  if(!me){ openAuth(false); return; }
+  const {data,error}=await sb.functions.invoke("claim",{body:{product_id:pid}});
+  if(error && !(data&&data.ok)){ alert((data&&data.error)||error.message||"Could not get it"); return; }
+  if(!data||!data.ok){ alert((data&&data.error)||"Could not get it"); return; }
+  showView("dash"); loadDash(); setTab("keys");
+}
+function esc(s){return (s||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));}
+
+/* ---------- buy ---------- */
+function openBuy(pid){
+  if(!me){ openAuth(false); return; }
+  buyProduct=products.find(p=>p.id===pid); if(!buyProduct)return;
+  $("buy-title").textContent="Get "+buyProduct.name;
+  $("buy-sub").textContent=(buyProduct.price||"")+" — send payment, then submit this. You'll get your key in your account.";
+  $("buy-pay").textContent=payInfo||"Payment details coming soon.";
+  $("buy-note").value=""; $("buy-err").textContent=""; $("m-buy").classList.add("show");
+}
+$("buy-cancel").onclick=()=>$("m-buy").classList.remove("show");
+$("buy-go").onclick=async()=>{
+  const {error}=await sb.from("purchase_requests").insert({user_id:me.id,product_id:buyProduct.id,payer_note:$("buy-note").value.trim()});
+  if(error){$("buy-err").textContent=error.message;return;}
+  $("m-buy").classList.remove("show"); showView("dash"); loadDash(); setTab("orders");
+};
+
+/* ---------- dashboard ---------- */
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>setTab(b.dataset.d));
+function setTab(d){
+  document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x.dataset.d===d));
+  ["keys","orders","messages"].forEach(t=>$("d-"+t).classList.toggle("hide",t!==d));
+}
+async function loadDash(){ await Promise.all([loadKeys(),loadOrders(),loadMessages()]);
+  if(!msgTimer) msgTimer=setInterval(loadMessages,10000); }
+function dlUrl(p){ return p?`${SB_URL}/storage/v1/object/public/downloads/${p}`:null; }
+async function loadKeys(){
+  const {data}=await sb.from("tokens").select("code,menu_id,product_id,expires_at,bound_hwid,revoked").eq("user_id",me.id);
+  // status is computed client-side from fields
+  const rows=(data||[]).map(t=>{
+    let st = t.revoked?"revoked":(t.expires_at&&new Date(t.expires_at)<new Date())?"expired":(t.bound_hwid?"claimed":"unclaimed");
+    const prod=products.find(p=>p.id===t.product_id); const dl=dlUrl(prod&&prod.download_path);
+    const exp=t.expires_at?("Expires "+new Date(t.expires_at).toLocaleDateString()):"Lifetime";
+    return `<div class="keyrow">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+        <code>${t.code}</code><span class="badge b-${st}">${st}</span>
+      </div>
+      <div class="muted" style="margin:6px 0">${prod?esc(prod.name):t.menu_id||""} · ${exp}</div>
+      <div style="display:flex;gap:8px">
+        <button class="ghost" onclick="navigator.clipboard.writeText('${t.code}')">Copy key</button>
+        ${dl?`<a class="btn" style="text-decoration:none" href="${dl}">Download menu</a>`:`<button class="ghost" disabled>Download soon</button>`}
+      </div></div>`;
+  });
+  $("d-keys").innerHTML = rows.join("") || '<p class="muted">No keys yet. Grab one from the store.</p>';
+}
+async function loadOrders(){
+  const {data}=await sb.from("purchase_requests").select("*").eq("user_id",me.id).order("created_at",{ascending:false});
+  $("d-orders").innerHTML=(data||[]).map(o=>{
+    const prod=products.find(p=>p.id===o.product_id);
+    return `<div class="ordrow"><div style="display:flex;justify-content:space-between">
+      <b>${prod?esc(prod.name):o.product_id}</b><span class="badge b-${o.status}">${o.status}</span></div>
+      <div class="muted">${new Date(o.created_at).toLocaleString()}${o.payer_note?" · "+esc(o.payer_note):""}</div>
+      ${o.token_code?`<div style="margin-top:6px">Key: <code>${o.token_code}</code></div>`:""}</div>`;
+  }).join("") || '<p class="muted">No orders yet.</p>';
+}
+async function loadMessages(){
+  if(!me)return;
+  const {data}=await sb.from("messages").select("*").eq("user_id",me.id).order("created_at");
+  $("thread").innerHTML=(data||[]).map(m=>`<div class="msg ${m.sender}"><div class="bub">${esc(m.body)}</div></div>`).join("")
+    || '<p class="muted">No messages yet. The owner will message you here with your key.</p>';
+  const th=$("thread"); th.scrollTop=th.scrollHeight;
+}
+$("msg-send").onclick=async()=>{
+  const b=$("msg-in").value.trim(); if(!b)return;
+  const {error}=await sb.from("messages").insert({user_id:me.id,sender:"customer",body:b});
+  if(!error){$("msg-in").value="";loadMessages();}
+};
+$("msg-in").addEventListener("keydown",e=>{if(e.key==="Enter")$("msg-send").click();});
+
+/* ---------- help bot ---------- */
+const HELP={
+  start:{bot:"Hi! 🍞 What do you need help with?",opts:[["My key is locked to another PC","locked"],["A menu won't open","wontopen"],["My key says it's invalid","invalid"],["It was working but stopped","stopped"],["Something else","other"]]},
+  locked:{bot:"Each key locks to the first PC it's used on. If you switched computers, the owner can reset it so it works on your new PC.",opts:[["Request a reset","esc:reset"],["Back","start"]]},
+  wontopen:{bot:"Try this:\n• Fully close the game, then reopen it.\n• Backrooms: the installer includes UE4SS — reinstall if you skipped a step.\n• TOS: press Home or Insert in-game to toggle the menu.",opts:[["That fixed it 🎉","done"],["Still need help","esc:wontopen"],["Back","start"]]},
+  invalid:{bot:"Check for extra spaces or typos, and make sure it's the key for THIS menu. Keys are case-sensitive.",opts:[["That fixed it 🎉","done"],["Still need help","esc:invalid"],["Back","start"]]},
+  stopped:{bot:"A game update can sometimes break a menu. Fixes get pushed to the server, so fully close and reopen the menu to pull the newest version.",opts:[["That fixed it 🎉","done"],["Still need help","esc:stopped"],["Back","start"]]},
+  other:{bot:"No problem — send the owner a note and they'll reply right here in your account.",opts:[["Message the owner","esc:other"],["Back","start"]]},
+  done:{bot:"Awesome — glad that worked! 🍞",opts:[["Back to menus","close"]]},
+};
+$("help-fab").onclick=()=>{ $("m-help").classList.add("show"); $("bot").innerHTML=""; helpGo("start"); };
+$("help-close").onclick=()=>$("m-help").classList.remove("show");
+function botSay(t,cls){ const d=document.createElement("div"); d.className="botmsg"+(cls?" "+cls:""); d.textContent=t; $("bot").appendChild(d); $("bot").scrollTop=$("bot").scrollHeight; }
+function helpGo(node){
+  if(node==="close"){ $("m-help").classList.remove("show"); return; }
+  if(node.indexOf("esc:")===0){ escalate(node.slice(4)); return; }
+  const n=HELP[node]; if(!n) return;
+  botSay(n.bot);
+  const wrap=document.createElement("div"); wrap.className="botopts";
+  n.opts.forEach(([label,target])=>{ const b=document.createElement("button"); b.textContent=label; b.onclick=()=>{ botSay(label,"you"); helpGo(target); }; wrap.appendChild(b); });
+  $("bot").appendChild(wrap); $("bot").scrollTop=$("bot").scrollHeight;
+}
+async function escalate(topic){
+  if(!me){
+    botSay("Log in first so the owner can reply to you in your account.");
+    const w=document.createElement("div"); w.className="botopts";
+    const b=document.createElement("button"); b.textContent="Log in / Sign up"; b.onclick=()=>{ $("m-help").classList.remove("show"); openAuth(false); };
+    w.appendChild(b); $("bot").appendChild(w); return;
+  }
+  const labels={reset:"I need my key reset for a new PC.",wontopen:"A menu won't open for me.",invalid:"My key says it's invalid.",stopped:"My menu stopped working.",other:"I need some help."};
+  const {error}=await sb.from("messages").insert({user_id:me.id,sender:"customer",body:"[HELP] "+(labels[topic]||"I need help.")});
+  if(error){ botSay("Couldn't send that: "+error.message); return; }
+  botSay("✅ The owner's been notified and will reply right here in your account (Messages tab). Add any extra detail there anytime.");
+}
+
+/* ---------- boot ---------- */
+(async()=>{ await loadStore(); await refreshSession(); })();
+</script>
+</body>
+</html>
