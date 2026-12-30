@@ -39,6 +39,7 @@
   .tabs button{background:none;color:var(--mut);border-bottom:3px solid transparent;border-radius:0;padding:10px 14px}
   .tabs button.on{color:#fff;border-bottom-color:var(--red)}
   .keyrow,.ordrow{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px;box-shadow:0 6px 18px var(--shadow)}
+  a.btn{display:inline-flex;align-items:center;justify-content:center;text-align:center;border-radius:8px;padding:11px 16px;color:#fff;font:700 14px "Segoe UI",sans-serif}
   .keyrow code{font-family:Consolas,monospace;font-size:17px;letter-spacing:1px;color:#fff}
   .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;text-transform:uppercase}
   .b-pending{background:#2b2b2b;color:#cfcfcf}.b-paid{background:rgba(255,160,32,.15);color:var(--warn)}
@@ -198,10 +199,18 @@ function showView(v){ $("view-store").classList.toggle("hide",v!=="store"); $("v
   if(v!=="dash"&&msgTimer){clearInterval(msgTimer);msgTimer=null;} }
 
 /* ---------- store ---------- */
+const BUNDLE="All Menus"; let bundleFiles=null;          // which setups the all-menus key gives, set in the License Manager
+function bundleList(){
+  const live=id=>products.find(p=>p.id===id);
+  if(Array.isArray(bundleFiles)&&bundleFiles.length)
+    return bundleFiles.map(f=>({name:(live(f.id)||f).name||f.name,path:(live(f.id)||{}).download_path||f.path})).filter(f=>f.path);
+  return products.filter(p=>p.id!==BUNDLE&&p.download_path).map(p=>({name:p.name,path:p.download_path}));
+}
 async function loadStore(){
   const {data:ss}=await sb.from("store_settings").select("*");
   const map={}; (ss||[]).forEach(r=>map[r.key]=r.value);
-  payInfo=map.payment_info||""; if(map.store_name){$("store-name").textContent=map.store_name;}
+  payInfo=map.payment_info||"";
+  try{ bundleFiles=JSON.parse(map.bundle_downloads||"null"); }catch(e){ bundleFiles=null; } if(map.store_name){$("store-name").textContent=map.store_name;}
   const {data,error}=await sb.from("products").select("*").eq("active",true).order("sort");
   if(error){$("product-grid").innerHTML='<p class="err">'+error.message+'</p>';return;}
   products=data||[];
@@ -211,6 +220,7 @@ async function loadStore(){
       <div class="tag">${esc(p.tagline||"")}</div>
       ${SHOTS[p.id]?`<img class="shot" src="${SHOTS[p.id]}" alt="${esc(p.name)} menu screenshot" loading="lazy">`:""}
       <p class="desc">${esc(p.description||"")}</p>
+      ${p.id===BUNDLE&&bundleList().length?`<p class="muted" style="margin:0 0 10px">Includes: ${bundleList().map(f=>esc(f.name)).join(", ")}</p>`:""}
       <div class="price">${p.free?"Free":esc(p.price||"")}</div>
       ${p.free
         ? `<button class="btn" data-free="${p.id}" style="width:100%">Get it free</button>`
@@ -258,19 +268,38 @@ async function loadKeys(){
   // status is computed client-side from fields
   const rows=(data||[]).map(t=>{
     let st = t.revoked?"revoked":(t.expires_at&&new Date(t.expires_at)<new Date())?"expired":(t.bound_hwid?"claimed":"unclaimed");
-    const prod=products.find(p=>p.id===t.product_id); const dl=dlUrl(prod&&prod.download_path);
+    const all=t.product_id===BUNDLE||t.menu_id===BUNDLE||(!t.product_id&&!t.menu_id);
+    const prod=all?{name:(products.find(p=>p.id===BUNDLE)||{}).name||"All menus"}:products.find(p=>p.id===t.product_id)||products.find(p=>p.menu_id===t.menu_id);
+    const one=dlUrl(prod&&prod.download_path), dead=st==="revoked"||st==="expired";
+    const link=(url,text)=>`<a class="btn" style="text-decoration:none" href="${esc(url)}">${esc(text)}</a>`;
+    const dls=dead?"":all?(bundleList().map(f=>link(dlUrl(f.path),"Download "+f.name)).join("")||`<button class="ghost" disabled>Downloads soon</button>`)
+      :one?link(one,"Download menu"):`<button class="ghost" disabled>Download soon</button>`;
     const exp=t.expires_at?("Expires "+new Date(t.expires_at).toLocaleDateString()):"Lifetime";
     return `<div class="keyrow">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
         <code>${t.code}</code><span class="badge b-${st}">${st}</span>
       </div>
       <div class="muted" style="margin:6px 0">${prod?esc(prod.name):t.menu_id||""} · ${exp}</div>
-      <div style="display:flex;gap:8px">
+      ${all&&!dead?`<div class="muted" style="margin:0 0 8px">This one key opens every menu below. Install the ones you want, all on the same PC.</div>`:""}
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="ghost" onclick="navigator.clipboard.writeText('${t.code}')">Copy key</button>
-        ${dl?`<a class="btn" style="text-decoration:none" href="${dl}">Download menu</a>`:`<button class="ghost" disabled>Download soon</button>`}
+        ${dls}
       </div></div>`;
   });
-  $("d-keys").innerHTML = rows.join("") || '<p class="muted">No keys yet. Grab one from the store.</p>';
+  $("d-keys").innerHTML = `<div class="keyrow"><div class="muted" style="margin-bottom:8px">Got a key from the owner already? Add it here to see its downloads.</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="add-key" placeholder="TOASTS-XXXX-XXXX-XXXX-XXXX" autocomplete="off" style="flex:1;min-width:220px;margin:0"><button class="btn" id="add-key-go">Add key</button></div>
+      <div class="err" id="add-key-err"></div></div>`
+    + (rows.join("") || '<p class="muted">No keys yet. Grab one from the store.</p>');
+  $("add-key-go").onclick=addKey; $("add-key").addEventListener("keydown",e=>{if(e.key==="Enter")addKey();});
+}
+async function addKey(){
+  const code=$("add-key").value.trim(), say=m=>{$("add-key-err").textContent=m;}; if(!code)return;
+  $("add-key-go").disabled=true;
+  const {data,error}=await sb.rpc("add_key",{p_code:code});
+  $("add-key-go").disabled=false;
+  if(error){ say("Couldn't check that key: "+error.message); return; }
+  const why={invalid:"That key doesn't exist. Check for typos.",taken:"That key is already on another account.",revoked:"That key was turned off by the owner.",expired:"That key has expired.",login:"Log in first.",already:"That key is already on your account."};
+  if(data==="ok") loadKeys(); else say(why[data]||"That didn't work.");
 }
 async function loadOrders(){
   const {data}=await sb.from("purchase_requests").select("*").eq("user_id",me.id).order("created_at",{ascending:false});
@@ -300,7 +329,7 @@ $("msg-in").addEventListener("keydown",e=>{if(e.key==="Enter")$("msg-send").clic
 const HELP={
   start:{bot:"Hi! 🍞 What do you need help with?",opts:[["My key is locked to another PC","locked"],["A menu won't open","wontopen"],["My key says it's invalid","invalid"],["It was working but stopped","stopped"],["Something else","other"]]},
   locked:{bot:"Each key locks to the first PC it's used on. If you switched computers, the owner can reset it so it works on your new PC.",opts:[["Request a reset","esc:reset"],["Back","start"]]},
-  wontopen:{bot:"Try this:\n• Fully close the game, then reopen it.\n• Backrooms: the installer includes UE4SS — reinstall if you skipped a step.\n• TOS: press Home or Insert in-game to toggle the menu.",opts:[["That fixed it 🎉","done"],["Still need help","esc:wontopen"],["Back","start"]]},
+  wontopen:{bot:"Try this:\n• Fully close the game, then reopen it.\n• Backrooms: the installer includes UE4SS — reinstall if you skipped a step.\n• TOS and Backrooms: press Home or Insert in-game to open the menu. BET: press F1.",opts:[["That fixed it 🎉","done"],["Still need help","esc:wontopen"],["Back","start"]]},
   invalid:{bot:"Check for extra spaces or typos, and make sure it's the key for THIS menu. Keys are case-sensitive.",opts:[["That fixed it 🎉","done"],["Still need help","esc:invalid"],["Back","start"]]},
   stopped:{bot:"A game update can sometimes break a menu. Fixes get pushed to the server, so fully close and reopen the menu to pull the newest version.",opts:[["That fixed it 🎉","done"],["Still need help","esc:stopped"],["Back","start"]]},
   other:{bot:"No problem — send the owner a note and they'll reply right here in your account.",opts:[["Message the owner","esc:other"],["Back","start"]]},
