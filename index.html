@@ -21,6 +21,7 @@
   main{max-width:1000px;margin:0 auto;padding:26px 20px 60px}
   .hero{text-align:center;padding:30px 0 10px}
   .hero h1{font-size:30px;margin:0 0 8px}.hero p{color:var(--mut);margin:0}
+  .announce{background:var(--red);color:#fff;text-align:center;padding:10px 14px;border-radius:10px;margin:14px 0 0;font-weight:600}
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px;margin-top:22px}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:0 8px 24px var(--shadow)}
   .card h3{margin:0 0 4px;font-size:18px}
@@ -75,7 +76,8 @@
 <main>
   <!-- STORE -->
   <section id="view-store">
-    <div class="hero"><h1 id="store-name">Toasts Menus</h1><p>Pick a menu, grab a key, play.</p></div>
+    <div id="announce" class="announce hide"></div>
+    <div class="hero"><h1 id="store-name">Toasts Menus</h1><p id="hero-sub">Pick a menu, grab a key, play.</p></div>
     <div class="grid" id="product-grid"><p class="muted">Loading menus…</p></div>
   </section>
 
@@ -211,6 +213,8 @@ async function loadStore(){
   const map={}; (ss||[]).forEach(r=>map[r.key]=r.value);
   payInfo=map.payment_info||"";
   try{ bundleFiles=JSON.parse(map.bundle_downloads||"null"); }catch(e){ bundleFiles=null; } if(map.store_name){$("store-name").textContent=map.store_name;}
+  if(map.hero_subtitle!=null){$("hero-sub").textContent=map.hero_subtitle;}
+  {const an=$("announce"); if(an){const t=(map.announcement||"").trim(); an.textContent=t; an.classList.toggle("hide",!t);}}
   const {data,error}=await sb.from("products").select("*").eq("active",true).order("sort");
   if(error){$("product-grid").innerHTML='<p class="err">'+error.message+'</p>';return;}
   products=data||[];
@@ -218,7 +222,7 @@ async function loadStore(){
     <div class="card">
       <h3>${esc(p.name)}</h3>
       <div class="tag">${esc(p.tagline||"")}</div>
-      ${SHOTS[p.id]?`<img class="shot" src="${SHOTS[p.id]}" alt="${esc(p.name)} menu screenshot" loading="lazy">`:""}
+      ${(p.image_path||SHOTS[p.id])?`<img class="shot" src="${p.image_path||SHOTS[p.id]}" alt="${esc(p.name)} menu screenshot" loading="lazy">`:""}
       <p class="desc">${esc(p.description||"")}</p>
       ${p.id===BUNDLE&&bundleList().length?`<p class="muted" style="margin:0 0 10px">Includes: ${bundleList().map(f=>esc(f.name)).join(", ")}</p>`:""}
       <div class="price">${p.free?"Free":esc(p.price||"")}</div>
